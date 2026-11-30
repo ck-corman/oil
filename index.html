@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온통대전 주유소 찾기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 실용 도구, 군더더기 없이 숫자가 먼저
+   IDEA: 주유소 가격 간판 — 큰 숫자, 또렷한 리터당 가격
+   PICTURE: 추천 주유소 카드(총비용 대형 숫자) + 대전 점지도
+   COLOUR/TYPE: 온통대전 청록 주색, 흰 바탕, 산호색 강조 / Noto Sans KR
+   LAYOUT: 위치·조건 → 추천 카드 → 지도 → 순위 목록 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1c1c);--ink:light-dark(#122222,#e7f2f1);--mut:light-dark(#5b6d6c,#9db3b1);
+--tl:#2f9e9b;--tld:light-dark(#1f7a77,#5cc6c2);--pan:light-dark(#eef7f6,#162b2a);--ln:light-dark(#d5e6e4,#28403f);--ac:#e8553f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--tl);color:#fff;padding:18px max(5vw,16px) 22px}
+.top h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.1;font-weight:900}
+.top p{margin:6px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.ctl{display:grid;gap:12px;background:var(--pan);border-radius:14px;padding:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label{font-size:13px;color:var(--mut)}
+select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:9px 10px;min-height:44px}
+input[type=number]{width:88px}
+.seg{display:inline-flex;border:1px solid var(--tld);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--tld);font:inherit;font-weight:700;padding:0 16px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--tld);color:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.btn{border:0;border-radius:10px;background:var(--tld);color:var(--bg);font:inherit;font-weight:700;padding:0 14px;min-height:44px;cursor:pointer}
+.msg{font-size:13px;color:var(--mut);margin:0}
+.best{margin:18px 0;border:2px solid var(--tl);border-radius:16px;padding:16px;display:grid;gap:6px}
+.best .k{font-size:13px;color:var(--tld);font-weight:700}
+.best h2{margin:0;font-size:clamp(22px,4.5vw,30px);line-height:1.15}
+.big{font-size:clamp(34px,8vw,52px);font-weight:900;line-height:1;color:var(--ac);white-space:nowrap}
+.sub{color:var(--mut);font-size:14px}
+.go{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.go a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--tld);color:var(--tld);font-weight:700;text-decoration:none}
+.go a.p{background:var(--tld);color:var(--bg)}
+.fig{position:relative;height:340px;border-radius:14px;background:var(--pan);overflow:hidden;cursor:crosshair;touch-action:manipulation}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+h3{font-size:18px;margin:22px 0 8px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li.s{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+li.s .n{font-weight:900;color:var(--tld);font-size:18px}
+li.s .nm{font-weight:700}
+li.s .meta{font-size:13px;color:var(--mut)}
+li.s .pr{text-align:right;white-space:nowrap}
+li.s .pr b{font-size:18px}
+li.s .acts{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap}
+li.s .acts .lnk{border:0;background:none;font:inherit;font-size:13px;color:var(--tld);font-weight:700;padding:6px 0;cursor:pointer}
+li.s .acts a{font-size:13px;color:var(--tld);font-weight:700;padding:6px 0;margin-right:10px}
+.old{color:var(--ac);font-size:12px}
+.foot{font-size:12px;color:var(--mut);margin-top:24px;line-height:1.6}
+@media(prefers-reduced-motion:no-preference){.best{animation:in .35s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="top"><h1>온통대전 주유소 찾기</h1><p id="upd">가격 불러오는 중…</p></header>
+<main class="wrap">
+  <section class="ctl" aria-label="조건">
+    <div class="row">
+      <label for="loc">출발 위치</label>
+      <select id="loc"></select>
+      <button class="btn" id="gps" type="button">현재 위치</button>
+    </div>
+    <p class="msg" id="locmsg">아래 지도를 눌러 위치를 직접 찍을 수도 있습니다.</p>
+    <div class="row">
+      <div class="seg" role="group" aria-label="유종"><button type="button" data-f="diesel" aria-pressed="true">경유</button><button type="button" data-f="gas" aria-pressed="false">휘발유</button></div>
+      <label for="lit">주유량(L)</label><input id="lit" type="number" min="1" max="200" value="50" inputmode="numeric">
+      <label for="eff">연비(km/L)</label><input id="eff" type="number" min="1" max="40" step="0.5" value="10" inputmode="decimal">
+    </div>
+    <div class="row">
+      <label for="sort">정렬</label>
+      <select id="sort"><option value="cost">실질 총비용(이동 유류비 포함)</option><option value="dist">가까운 순</option><option value="price">리터당 가격 순</option></select>
+    </div>
+  </section>
+
+  <section class="best" id="best" aria-live="polite"></section>
+
+  <div class="fig" id="fig" role="img" aria-label="대전 가맹 주유소 지도. 눌러서 출발 위치 지정"><svg id="map"></svg></div>
+  <p class="msg">점: 가맹 주유소(진할수록 실질비용 저렴) · 산호색 점: 출발 위치 · 지도를 누르면 출발 위치가 바뀝니다.</p>
+
+  <h3 id="lt">전체 순위</h3>
+  <ol id="list"></ol>
+
+  <p class="foot" id="foot"></p>
+</main>
+<script>
+{
+const LM=[["KAIST 본원(대학로 291)",36.3721,127.3604],["대전시청",36.3504,127.3845],["정부대전청사",36.3590,127.3784],["대전역",36.3324,127.4343],["서대전역",36.3226,127.4038],["대전복합터미널",36.3505,127.4371],["유성온천역",36.3537,127.3418],["충남대학교",36.3685,127.3460],["노은역",36.3742,127.3180],["반석역",36.3913,127.3134],["한밭대학교",36.3509,127.3002],["도안동",36.3150,127.3400],["관저동",36.2995,127.3365],["대덕구청",36.3466,127.4153],["신탄진역",36.4511,127.4290],["중구청",36.3255,127.4214],["동구청",36.3119,127.4549],["판암역",36.3215,127.4610]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won=n=>Math.round(n).toLocaleString('ko-KR');
+const ROAD=1.3, SPEED=20; // 직선거리→도로거리 보정, 시내 평균속도(km/h)
+let S=[], meta={}, me={lat:LM[0][1],lng:LM[0][2],label:LM[0][0]}, fuel='diesel';
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+$('loc').innerHTML=LM.map((l,i)=>`<option value="${i}">${esc(l[0])}</option>`).join('')+'<option value="map">지도에서 찍은 위치</option>';
+const saved=store.get('otdj-prefs');
+if(saved){if(saved.me)me=saved.me;if(saved.fuel)fuel=saved.fuel;if(saved.lit)$('lit').value=saved.lit;if(saved.eff)$('eff').value=saved.eff;if(saved.sort)$('sort').value=saved.sort;}
+function syncLoc(){const i=LM.findIndex(l=>l[0]===me.label);$('loc').value=i>=0?String(i):'map';}
+function hav(a,b,c,d){const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function today(){const d=new Date(Date.now()+9*3600e3);return d.toISOString().slice(0,10);}
+
+function compute(){
+  const L=Math.max(1,+$('lit').value||50), E=Math.max(1,+$('eff').value||10);
+  return S.filter(s=>s[fuel]).map(s=>{
+    const km=hav(me.lat,me.lng,s.lat,s.lng)*ROAD, p=s[fuel], trip=2*km/E*p;
+    return {...s,km,p,trip,fill:L*p,total:L*p+trip,min:2*km/SPEED*60};
+  });
+}
+function links(s){
+  const k=`https://map.kakao.com/link/to/${encodeURIComponent(s.opinet)},${s.lat},${s.lng}`;
+  const n=`https://map.naver.com/p/search/${encodeURIComponent(s.addr.replace(/\s*\(.*\)/,''))}`;
+  return {k,n};
+}
+function render(){
+  if(!S.length)return;
+  const sort=$('sort').value, R=compute();
+  const byCost=[...R].sort((a,b)=>a.total-b.total);
+  const order={cost:byCost,dist:[...R].sort((a,b)=>a.km-b.km),price:[...R].sort((a,b)=>a.p-b.p||a.km-b.km)}[sort];
+  const b=byCost[0], second=byCost[1], fl=fuel==='diesel'?'경유':'휘발유';
+  const lk=links(b);
+  $('best').innerHTML=`<span class="k">${esc(me.label)}에서 ${fl} ${esc($('lit').value)}L 넣을 때 가장 유리한 곳</span>
+   <h2>${esc(b.name)}</h2>
+   <div class="big">${won(b.total)}원</div>
+   <div class="sub">${fl} ${won(b.p)}원/L · 왕복 약 ${b.km*2<10?(b.km*2).toFixed(1):Math.round(b.km*2)}km(약 ${Math.round(b.min)}분) · 이동 유류비 ${won(b.trip)}원${second?` · 2위 ${esc(second.name)}보다 ${won(second.total-b.total)}원 절약`:''}</div>
+   <div class="sub">${esc(b.addr)}</div>
+   <div class="go"><a class="p" href="${lk.k}">카카오맵 길찾기</a><a href="${lk.n}">네이버지도</a><button class="btn cp" type="button" data-a="${esc(b.addr)}">주소 복사</button></div>`;
+  const t=today();
+  $('lt').textContent={cost:'실질 총비용 순위',dist:'가까운 순',price:'리터당 가격 순'}[sort]+` (${R.length}곳)`;
+  $('list').innerHTML=order.map((s,i)=>{const l=links(s),at=s[fuel==='diesel'?'dieselAt':'gasAt']||'',old=at&&at.slice(0,10)<t;
+    return `<li class="s"><span class="n">${i+1}</span><div><div class="nm">${esc(s.name)}</div>
+    <div class="meta">${esc(s.gu)} · ${esc(s.brand)}${s.self?' · 셀프':''} · 약 ${s.km.toFixed(1)}km</div>
+    ${old?`<div class="old">가격 기준 ${esc(at.slice(5,10).replace('-','/'))} (오늘 미갱신)</div>`:''}</div>
+    <div class="pr"><b>${won(s.p)}</b>원/L<div class="meta">총 ${won(s.total)}원</div></div>
+    <div class="acts"><a href="${l.k}">카카오맵 길찾기</a><a href="${l.n}">네이버지도</a><button class="lnk cp" type="button" data-a="${esc(s.addr)}">주소 복사</button></div></li>`}).join('');
+  draw(R,byCost);
+  store.set('otdj-prefs',{me,fuel,lit:$('lit').value,eff:$('eff').value,sort});
+}
+// 지도
+const B={n:36.47,s:36.21,w:127.24,e:127.50};
+let proj=null;
+function draw(R,byCost){
+  const svg=$('map'),W=svg.clientWidth,H=svg.clientHeight; if(!W)return;
+  const kx=Math.cos(36.35*Math.PI/180),sw=(B.e-B.w)*kx,sh=B.n-B.s,sc=Math.min(W/sw,H/sh)*0.96;
+  const ox=(W-sw*sc)/2,oy=(H-sh*sc)/2;
+  proj={x:g=>ox+(g-B.w)*kx*sc,y:a=>oy+(B.n-a)*sc,lng:x=>(x-ox)/(kx*sc)+B.w,lat:y=>B.n-(y-oy)/sc};
+  const rank=new Map(byCost.map((s,i)=>[s.id,i/(byCost.length-1||1)]));
+  const lm=LM.map(l=>`<circle cx="${proj.x(l[2])}" cy="${proj.y(l[1])}" r="2" fill="var(--mut)"/>${W>520?`<text x="${proj.x(l[2])+4}" y="${proj.y(l[1])-4}" font-size="11" fill="var(--mut)">${esc(l[0].replace(/\(.*\)/,''))}</text>`:''}`).join('');
+  const dots=R.map(s=>{const t=rank.get(s.id);return `<circle cx="${proj.x(s.lng)}" cy="${proj.y(s.lat)}" r="${s.id===byCost[0].id?9:5.5}" fill="var(--tl)" fill-opacity="${(1-t*0.8).toFixed(2)}" stroke="${s.id===byCost[0].id?'var(--ink)':'none'}" stroke-width="2"><title>${esc(s.name)} ${won(s.p)}원</title></circle>`}).join('');
+  const b=byCost[0];
+  svg.innerHTML=lm+`<line x1="${proj.x(me.lng)}" y1="${proj.y(me.lat)}" x2="${proj.x(b.lng)}" y2="${proj.y(b.lat)}" stroke="var(--ac)" stroke-dasharray="4 4" stroke-width="2"/>`+dots+
+   `<circle cx="${proj.x(me.lng)}" cy="${proj.y(me.lat)}" r="8" fill="var(--ac)" stroke="#fff" stroke-width="2.5"/>`;
+}
+$('fig').addEventListener('click',e=>{if(!proj)return;const r=$('map').getBoundingClientRect();
+  me={lat:+proj.lat(e.clientY-r.top).toFixed(5),lng:+proj.lng(e.clientX-r.left).toFixed(5),label:'지도에서 찍은 위치'};syncLoc();
+  $('locmsg').textContent='지도에서 찍은 위치를 출발지로 사용합니다.';render();});
+$('loc').addEventListener('change',e=>{const v=e.target.value;if(v==='map')return;const l=LM[+v];me={lat:l[1],lng:l[2],label:l[0]};render();});
+$('gps').addEventListener('click',()=>{
+  const m=$('locmsg');
+  if(!navigator.geolocation){m.textContent='이 화면에서는 위치 정보를 쓸 수 없습니다. 목록에서 고르거나 지도를 눌러주세요.';return;}
+  m.textContent='현재 위치 확인 중…';
+  try{navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude,label:'현재 위치'};syncLoc();m.textContent='현재 위치를 출발지로 사용합니다.';render();},
+    ()=>{m.textContent='이 화면에서는 위치 권한이 막혀 있습니다. 목록에서 가까운 곳을 고르거나 지도를 눌러 위치를 찍어주세요.';},{enableHighAccuracy:true,timeout:8000});}
+  catch(err){m.textContent='이 화면에서는 위치 권한이 막혀 있습니다. 목록에서 고르거나 지도를 눌러주세요.';}
+});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{fuel=b.dataset.f;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();}));
+document.addEventListener('click',e=>{const b=e.target.closest('.cp');if(!b)return;const t=b.textContent;
+  const ok=()=>{b.textContent='복사됨';setTimeout(()=>b.textContent=t,1500)};
+  try{navigator.clipboard.writeText(b.dataset.a).then(ok,()=>{b.textContent=b.dataset.a})}catch(err){b.textContent=b.dataset.a}});
+['lit','eff','sort'].forEach(id=>$(id).addEventListener('input',render));
+const ro=new ResizeObserver(()=>render());
+
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+  S=d.stations;meta=d;
+  document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===fuel));
+  syncLoc();
+  const pu=String(d.pricesUpdated||'').replace('T',' ');
+  $('upd').textContent=`캐시백 제공 가맹 주유소 ${S.length}곳 · 가격 ${pu} 기준 · 가맹점 목록 ${d.membersUpdated} 기준`;
+  $('foot').innerHTML=`가격 출처: ${esc(d.source)}. 주유소가 신고한 시점의 가격이라 실제와 다를 수 있습니다.<br>거리는 직선거리에 도로 보정(×${ROAD})을 한 추정치이고, 시간은 평균 ${SPEED}km/h로 계산했습니다. 실질 총비용 = 주유량×단가 + 왕복 이동에 쓰는 연료비.<br>가맹점 목록은 온통대전 앱 '가맹점 찾기'의 캐시백 제공 표시를 옮긴 것이며, 결제 전 앱에서 한 번 더 확인하세요. 참고용 정보입니다.`;
+  ro.observe($('fig'));render();
+}).catch(()=>{$('upd').textContent='데이터를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.';});
+}
+</script>
+</body>
+</html>
