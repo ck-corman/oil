@@ -166,7 +166,7 @@ $('gps').addEventListener('click',()=>{
   if(!navigator.geolocation){m.textContent='이 화면에서는 위치 정보를 쓸 수 없습니다. 목록에서 고르거나 지도를 눌러주세요.';return;}
   m.textContent='현재 위치 확인 중…';
   try{navigator.geolocation.getCurrentPosition(p=>{me={lat:p.coords.latitude,lng:p.coords.longitude,label:'현재 위치'};syncLoc();m.textContent='현재 위치를 출발지로 사용합니다.';render();},
-    ()=>{m.textContent='이 화면에서는 위치 권한이 막혀 있습니다. 목록에서 가까운 곳을 고르거나 지도를 눌러 위치를 찍어주세요.';},{enableHighAccuracy:true,timeout:8000});}
+    err=>{m.textContent=err&&err.code===1?(window.self!==window.top?'이 화면에서는 위치 권한이 막혀 있습니다. https://ck-corman.github.io/oil/ 주소로 열어 주세요.':'위치 권한이 거부되어 있습니다. 주소창 왼쪽 자물쇠(또는 사이트 설정)에서 위치를 "허용"으로 바꾸고 새로고침해 주세요. 휴대폰 설정에서 브라우저의 위치 권한과 위치 서비스도 켜져 있어야 합니다.'):err&&err.code===3?'위치 확인 시간이 초과됐습니다. 실외나 창가에서 다시 눌러 주세요.':'위치를 확인하지 못했습니다. 휴대폰의 위치 서비스(GPS)가 켜져 있는지 확인해 주세요.';},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});}
   catch(err){m.textContent='이 화면에서는 위치 권한이 막혀 있습니다. 목록에서 고르거나 지도를 눌러주세요.';}
 });
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{fuel=b.dataset.f;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();}));
